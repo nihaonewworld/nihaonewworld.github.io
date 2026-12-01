@@ -7,7 +7,8 @@
   try { preference = localStorage.getItem('theme'); } catch (_) { /* Storage may be unavailable. */ }
   function setTheme(theme) {
     html.dataset.theme = theme;
-    toggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    toggle.setAttribute('aria-label', 'Dark theme');
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(html).getPropertyValue('--bg').trim();
     toggle.setAttribute('aria-pressed', String(theme === 'dark'));
   }
   setTheme(['light', 'dark'].includes(preference) ? preference : systemTheme.matches ? 'dark' : 'light');
@@ -47,16 +48,26 @@
       if (!document.activeElement.closest('#navbar')) setMenu(false);
     }, 0);
   });
-  window.matchMedia('(min-width: 769px)').addEventListener('change', function (event) {
-    if (event.matches) setMenu(false);
-  });
+  const desktopNav = window.matchMedia('(min-width: 769px)');
+  const navActions = hamburger.parentElement;
+  function arrangeMenu() {
+    setMenu(false);
+    // Keep keyboard navigation in the same order as the visible controls.
+    if (desktopNav.matches) navActions.before(menu);
+    else navActions.after(menu);
+  }
+  arrangeMenu();
+  desktopNav.addEventListener('change', arrangeMenu);
 
   const navLinks = Array.from(menu.querySelectorAll('.nav-link'));
   const sections = navLinks.map(function (link) { return document.querySelector(link.getAttribute('href')); });
   const navbar = document.getElementById('navbar');
+  const backToTop = document.getElementById('backToTop');
+  backToTop.classList.add('is-floating');
   let scheduled = false;
   function updateScroll() {
     const top = window.scrollY;
+    backToTop.hidden = top < window.innerHeight * 0.75;
     navbar.classList.toggle('scrolled', top > 10);
     let active = -1;
     sections.forEach(function (section, index) {
@@ -103,10 +114,16 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   // Ease desktop wheel input with bounded travel, without snapping between sections.
+  let reboundFrame = 0;
+  function stopRebound() {
+    cancelAnimationFrame(reboundFrame);
+    reboundFrame = 0;
+  }
   let wheelFrame = 0;
   let wheelTarget = window.scrollY;
   let wheelTime = 0;
   function stopWheel() {
+    stopRebound();
     cancelAnimationFrame(wheelFrame);
     wheelFrame = 0;
     wheelTime = 0;
@@ -136,6 +153,7 @@
     return false;
   }
   window.addEventListener('wheel', function (event) {
+    stopRebound();
     if (event.defaultPrevented || !event.cancelable || reducedMotion.matches || !finePointer.matches ||
         event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
         event.target.closest('input, textarea, select, [contenteditable="true"]') || nestedScroller(event.target)) {
@@ -204,16 +222,14 @@
         animation.onfinish = animation.oncancel = function () { runningAnimations.delete(animation); };
       });
     }, { threshold: 0.08 });
-    document.querySelectorAll('.section-heading, .capability, .project-feature, .workflow-grid li, .pub-item, .contact-panel, .note-topic').forEach(function (element) {
+    document.querySelectorAll('.section-heading, .capability, .workflow-grid li, .pub-item, .contact-panel').forEach(function (element) {
       if (element.getBoundingClientRect().top >= window.innerHeight) reveals.observe(element);
     });
   }
   // Align once on entering a different section, not on every wheel notch.
   // This leaves long sections free to scroll without pulling the reader back.
   const pageSections = Array.from(document.querySelectorAll('main > section[id]'));
-  const scrollCue = document.getElementById('scrollCue');
   let settleTimer = 0;
-  let cueTimer = 0;
   let pointerHeld = false;
   let touchHeld = false;
   function currentPage() {
@@ -226,7 +242,32 @@
     return page;
   }
   let alignedPage = currentPage();
+  function reboundTo(target) {
+    const start = window.scrollY;
+    const limit = Math.max(0, html.scrollHeight - window.innerHeight);
+    const end = Math.max(0, Math.min(limit, target));
+    const distance = end - start;
+    if (Math.abs(distance) < 1) return;
+    const overshoot = Math.sign(distance) * Math.min(12, Math.abs(distance) * 0.12);
+    const peak = Math.max(0, Math.min(limit, end + overshoot));
+    const started = performance.now();
+    function advance(time) {
+      const elapsed = Math.max(0, time - started);
+      let position;
+      if (elapsed < 300) {
+        const remaining = 1 - elapsed / 300;
+        position = peak - (peak - start) * remaining ** 3;
+      } else {
+        const progress = Math.min(1, (elapsed - 300) / 160);
+        position = peak + (end - peak) * progress * progress * (3 - 2 * progress);
+      }
+      window.scrollTo({ top: position, behavior: 'instant' });
+      reboundFrame = elapsed < 460 ? requestAnimationFrame(advance) : 0;
+    }
+    reboundFrame = requestAnimationFrame(advance);
+  }
   function settlePage() {
+    if (reboundFrame) return;
     if (wheelFrame || pointerHeld || touchHeld) {
       settleTimer = setTimeout(settlePage, 120);
       return;
@@ -242,12 +283,9 @@
     // A fast scroll may already be deep into a tall section; preserve that position.
     if (rect.top < headerHeight - (window.innerHeight - headerHeight) * 0.45) return;
     const target = window.scrollY + rect.top - headerHeight;
-    window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+    reboundTo(target);
   }
   window.addEventListener('scroll', function () {
-    scrollCue.classList.add('is-scrolling');
-    clearTimeout(cueTimer);
-    cueTimer = setTimeout(function () { scrollCue.classList.remove('is-scrolling'); }, 700);
     clearTimeout(settleTimer);
     settleTimer = setTimeout(settlePage, 220);
   }, { passive: true });
