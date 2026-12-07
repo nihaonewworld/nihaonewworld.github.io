@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <title>Analysis notebooks | Qiang</title>
+  <link rel="stylesheet" href="css/style.css?v=desktop-38">
+  <link rel="stylesheet" href="css/notebooks.css">
+  <script defer src="js/theme.js"></script>
+  <script defer src="js/notebooks.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="container nav-container" aria-label="Main navigation">
+      <a class="wordmark" href="index.html">Qiang<span>.</span></a>
+      <div class="notebook-nav"><a class="text-link" href="index.html#projects">Back to projects</a>
+        <button class="theme-toggle" id="themeToggle" aria-label="Switch theme" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+      </div>
+    </nav>
+  </header>
+  <main class="container directory" id="main">
+    <header class="section-heading">
+      <h1>Analysis notebooks</h1>
+      <p>Explore the Biology Knowledge Base by folder. Select a filename to read its code and figures in nbviewer.</p>
+    </header>
+    <label for="search">Search notebooks</label>
+    <input id="search" type="search" placeholder="Filename, method or dataset ID" disabled>
+    <p id="status" role="status"></p>
+    <noscript>Enable JavaScript to load the notebook directory.</noscript>
+    <button class="button secondary" id="retry" hidden>Try again</button>
+    <div id="folders"></div>
+    <a class="text-link source" href="https://github.com/nihaonewworld/biology-knowledge-base/tree/main/06_Analyses">Browse the source on GitHub ↗</a>
+  </main>
+</body>
+</html>

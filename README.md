@@ -2,6 +2,12 @@
 
 This is my [personal website](https://nihaonewworld.github.io/), built and refined with AI assistance.
 
+## Analysis notebooks
+
+The [notebook directory](https://nihaonewworld.github.io/notebooks.html) lists notebooks from the Biology Knowledge Base by folder. Search by filename or dataset ID, then select a notebook to view its code and saved figures in [Jupyter nbviewer](https://github.com/jupyter/nbviewer/).
+
+The directory reads the latest commit on `main` each time the page loads. Each notebook link points to that commit, so the displayed analysis matches the version listed.
+
 ## Skills used
 
 - [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design): Frontend Design guides visual direction and typography.
