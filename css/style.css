@@ -207,8 +207,6 @@ h3 { font-size: 24px; }
 @media (min-width: 769px) {
   .hero, .section { padding-top: clamp(48px, 8vh, 88px); }
 }
-/* Wheel easing supplies its own timing; avoid a second native smooth animation. */
-html.wheel-easing { scroll-behavior: auto; }
 
 /* More legible type and substantive notes within each viewport canvas. */
 
